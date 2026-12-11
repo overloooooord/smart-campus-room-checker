@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Practice #09 — Modular Domain + Adapter Smart Campus Checker</title>
+  <style>
+    :root { --bg:#090b10; --card:#121722; --line:#232d42; --ink:#f3f4f6; --muted:#9ca3af; --red:#ff2a4a; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:18px 14px 36px; background:var(--bg); color:var(--ink); font-family:system-ui,sans-serif; line-height:1.5; }
+    .wrap { max-width:760px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
+    .tag { display:inline-block; font-family:ui-monospace,monospace; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:#ff6b81; background:rgba(255,42,74,.14); padding:3px 9px; border-radius:999px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:14px 0; }
+    @media (max-width:560px) { .grid { grid-template-columns:1fr; } }
+    label { display:block; font-size:.88rem; font-weight:600; margin-bottom:5px; }
+    input[type="time"] { width:100%; padding:10px; border-radius:8px; border:1px solid var(--line); background:#090b10; color:var(--ink); font-size:1rem; }
+    button { width:100%; padding:11px; border:0; border-radius:8px; background:var(--red); color:#fff; font-weight:700; cursor:pointer; margin-top:10px; }
+    .status { margin-top:14px; padding:13px; border-radius:8px; font-weight:600; }
+    .ok { background:#064e3b; color:#a7f3d0; border:1px solid #10b981; }
+    .no { background:#7f1d1d; color:#fecaca; border:1px solid #ef4444; }
+    table { width:100%; border-collapse:collapse; margin-top:12px; font-size:.88rem; }
+    th, td { border:1px solid var(--line); padding:7px 9px; text-align:left; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <span class="tag">Practice #09 · Domain Boundary + Adapter Pattern</span>
+  <h1>Smart Campus Room Availability (Refactored)</h1>
+  <p style="color:var(--muted)">Pure domain check separated from UI; Adapter normalizes mixed <code>{start, end}</code> and <code>{startTime, endTime}</code> fixtures. Fixed clock: <strong>09:00 (540 min)</strong>.</p>
+
+  <div class="grid">
+    <div><label for="start">Start Time</label><input id="start" type="time" value="11:00" /></div>
+    <div><label for="end">End Time</label><input id="end" type="time" value="12:00" /></div>
+  </div>
+  <label><input id="blocked" type="checkbox" /> Room B-304 blocked</label>
+  <button id="checkBtn" type="button">Check Availability</button>
+
+  <div id="result" class="status" aria-live="polite"></div>
+
+  <h3>Normalized Fictional Bookings (Standard + Legacy Adapter Feed)</h3>
+  <table><thead><tr><th>Raw Shape</th><th>Normalized Interval</th><th>Label</th></tr></thead><tbody id="tbody"></tbody></table>
+</main>
+<script>
+  const FIXED_NOW = 540;
+  const RAW_MIXED = Object.freeze([
+    Object.freeze({ start: 600, end: 660, label: 'Standard {start, end}: SE Lecture Prep' }),
+    Object.freeze({ startTime: 720, endTime: 780, label: 'Legacy {startTime, endTime}: Capstone Review' })
+  ]);
+
+  function normalizeBooking(raw) {
+    const start = 'start' in raw ? raw.start : raw.startTime;
+    const end = 'end' in raw ? raw.end : raw.endTime;
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > 1440 || start >= end) {
+      throw new Error('Malformed booking fixture');
+    }
+    return { start, end, label: raw.label || 'Reserved', shape: 'start' in raw ? '{start, end}' : '{startTime, endTime}' };
+  }
+
+  function checkDomain({ start, end, now, blocked, rawBookings }) {
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > 1440 || start >= end) {
+      return { available: false, reasonCode: 'INVALID_RANGE', message: 'Unavailable: Start time must be before end time.' };
+    }
+    if (start <= now) {
+      return { available: false, reasonCode: 'PAST_TIME', message: 'Unavailable: Start time must be strictly after 09:00.' };
+    }
+    const dur = end - start;
+    if (dur > 120) {
+      return { available: false, reasonCode: 'MAX_DURATION', message: `Unavailable: Requested ${dur} min exceeds 120-minute maximum.` };
+    }
+    if (blocked) {
+      return { available: false, reasonCode: 'ROOM_BLOCKED', message: 'Unavailable: Room B-304 is blocked.' };
+    }
+    const normalized = rawBookings.map(normalizeBooking);
+    for (const b of normalized) {
+      if (start < b.end && end > b.start) {
+        return { available: false, reasonCode: 'OVERLAP', message: `Unavailable: Overlaps "${b.label}" (${b.start}–${b.end}).` };
+      }
+    }
+    return { available: true, reasonCode: 'AVAILABLE', message: `Available: Room B-304 is free for ${dur} minutes.` };
+  }
+
+  const fmt = m => `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+  const toMin = v => { const [h,m] = v.split(':').map(Number); return h*60 + m; };
+
+  function renderTable() {
+    const tb = document.getElementById('tbody');
+    tb.textContent = '';
+    RAW_MIXED.map(normalizeBooking).forEach(b => {
+      const tr = document.createElement('tr');
+      [b.shape, `${fmt(b.start)}–${fmt(b.end)} (${b.start}–${b.end})`, b.label].forEach(val => {
+        const td = document.createElement('td'); td.textContent = val; tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+  }
+
+  function run() {
+    const res = checkDomain({
+      start: toMin(document.getElementById('start').value),
+      end: toMin(document.getElementById('end').value),
+      now: FIXED_NOW,
+      blocked: document.getElementById('blocked').checked,
+      rawBookings: RAW_MIXED
+    });
+    const el = document.getElementById('result');
+    el.className = 'status ' + (res.available ? 'ok' : 'no');
+    el.textContent = `[${res.reasonCode}] ${res.message}`;
+  }
+
+  renderTable();
+  document.getElementById('checkBtn').addEventListener('click', run);
+  run();
+</script>
+</body>
+</html>
