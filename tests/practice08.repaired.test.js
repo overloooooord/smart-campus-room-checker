@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { checkAvailabilityRepaired } from '../practice-08/repairedAvailability.js';
 
-describe('Practice #08 — Repaired Regression Suite', () => {
+describe('Practice #08 - Repaired Regression Suite', () => {
   it('AC1: rejects start >= end, past requests, and start == now', () => {
     expect(checkAvailabilityRepaired({ start: 540, end: 570, now: 540, blocked: false, bookings: [] }).available).toBe(false);
     expect(checkAvailabilityRepaired({ start: 500, end: 530, now: 540, blocked: false, bookings: [] }).available).toBe(false);

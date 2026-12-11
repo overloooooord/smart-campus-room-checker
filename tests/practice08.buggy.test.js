@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { checkAvailabilityBuggy } from '../practice-08/buggyAvailability.js';
 
-describe('Practice #08 — Controlled Buggy Baseline (Expected Failures)', () => {
+describe('Practice #08 - Controlled Buggy Baseline (Expected Failures)', () => {
   it('AC1: rejects past or now start time', () => {
     const res = checkAvailabilityBuggy({ start: 540, end: 570, now: 540, blocked: false, bookings: [{ start: 600, end: 660 }] });
     expect(res.available).toBe(false);

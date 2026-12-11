@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { checkRoomAvailability } from '../src/domain/availability.js';
 import { normalizeBooking, normalizeBookingsList, BookingFormatError } from '../src/adapters/bookingAdapter.js';
 
-describe('Practice #09 — Refactored Pure Domain + Adapter Suite', () => {
+describe('Practice #09 - Refactored Pure Domain + Adapter Suite', () => {
   const now = 540;
 
   it('rejects past time and start == now (AC1)', () => {

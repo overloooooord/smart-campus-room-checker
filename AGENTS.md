@@ -2,13 +2,13 @@
 Smart Campus room availability checker (Room B-304, KBTU Study Pod); one room, fictional data, fixed current clock (`now = 540` / 09:00).
 
 ## Structure
-- `assignment-03/python/` — Python 3 standard-library `can_book(...)` implementation (`v1` and final) and `unittest` suite.
-- `practice-08/` — Controlled buggy baseline (`buggyAvailability.js`), repaired version (`repairedAvailability.js`), and `skills/bug-detector/SKILL.md`.
-- `src/domain/availability.js` — Pure room availability decision function (`checkRoomAvailability`).
-- `src/adapters/bookingAdapter.js` — Adapter normalizing `{ start, end }` and `{ startTime, endTime }` fixture shapes.
-- `src/fixtures/bookings.js` — Immutable fictional bookings data.
-- `public/` — Static responsive UIs (hub, Assignment #03 v1/final, Practice #08, Practice #09, Practice #12 code-based & declarative low-code canvas).
-- `tests/` — Vitest regression suites (`practice08.*.test.js`, `practice09.refactor.test.js`) and Playwright cross-implementation comparison (`practice12_compare.mjs`).
+- `assignment-03/python/` - Python 3 standard-library `can_book(...)` implementation (`v1` and final) and `unittest` suite.
+- `practice-08/` - Controlled buggy baseline (`buggyAvailability.js`), repaired version (`repairedAvailability.js`), and `skills/bug-detector/SKILL.md`.
+- `src/domain/availability.js` - Pure room availability decision function (`checkRoomAvailability`).
+- `src/adapters/bookingAdapter.js` - Adapter normalizing `{ start, end }` and `{ startTime, endTime }` fixture shapes.
+- `src/fixtures/bookings.js` - Immutable fictional bookings data.
+- `public/` - Static responsive UIs (hub, Assignment #03 v1/final, Practice #08, Practice #09, Practice #12 code-based & declarative low-code canvas).
+- `tests/` - Vitest regression suites (`practice08.*.test.js`, `practice09.refactor.test.js`) and Playwright cross-implementation comparison (`practice12_compare.mjs`).
 
 ## Constraints
 Preserve AC1–AC6; no backend, login, database, payments, or booking creation.
