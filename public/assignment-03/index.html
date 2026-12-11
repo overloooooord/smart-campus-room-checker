@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smart Campus Room Availability Checker — Final</title>
+  <style>
+    :root { --bg:#0b0e14; --card:#131924; --line:#263145; --ink:#f3f4f6; --muted:#9ca3af; --accent:#ff2a4a; --ok-bg:#064e3b; --ok-ink:#a7f3d0; --no-bg:#7f1d1d; --no-ink:#fecaca; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:18px 14px 40px; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; line-height:1.5; }
+    .container { max-width:740px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
+    .pill { display:inline-block; font-family:ui-monospace,monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase; padding:4px 10px; border-radius:999px; background:rgba(255,42,74,.14); color:#ff6b81; border:1px solid rgba(255,42,74,.35); }
+    h1 { margin:10px 0 4px; font-size:clamp(1.35rem,4vw,1.9rem); }
+    .meta { color:var(--muted); font-size:.92rem; margin-bottom:16px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    @media (max-width:560px) { .grid { grid-template-columns:1fr; } }
+    label { display:block; font-size:.88rem; font-weight:600; margin-bottom:6px; color:#cbd5e1; }
+    input[type="time"] { width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:#0b0e14; color:var(--ink); font-size:1rem; }
+    .check-row { margin:14px 0; display:flex; align-items:center; gap:8px; font-size:.94rem; }
+    button.primary { width:100%; padding:12px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:1rem; font-weight:700; cursor:pointer; }
+    .status { margin-top:16px; padding:13px 15px; border-radius:10px; font-weight:600; border:1px solid transparent; }
+    .status.ok { background:var(--ok-bg); color:var(--ok-ink); border-color:#10b981; }
+    .status.no { background:var(--no-bg); color:var(--no-ink); border-color:#ef4444; }
+    table { width:100%; border-collapse:collapse; margin-top:14px; font-size:.9rem; }
+    th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; }
+    th { background:#0f141e; color:#cbd5e1; }
+  </style>
+</head>
+<body>
+<main class="container">
+  <span class="pill">Assignment #03 · Final Verified Build</span>
+  <h1>Smart Campus Room Availability Checker</h1>
+  <p class="meta">Room: <strong>B-304 (KBTU Study Pod)</strong> &middot; Fixed Current Time: <strong>09:00 (540 min)</strong> &middot; Check only (no booking creation)</p>
+
+  <div class="grid">
+    <div>
+      <label for="start">Start Time (must be strictly after 09:00)</label>
+      <input id="start" data-testid="start-input" type="time" value="11:00" />
+    </div>
+    <div>
+      <label for="end">End Time (max duration 120 minutes)</label>
+      <input id="end" data-testid="end-input" type="time" value="12:00" />
+    </div>
+  </div>
+
+  <label class="check-row">
+    <input id="blocked" data-testid="blocked-input" type="checkbox" />
+    <span>Mark Room B-304 as blocked / under maintenance</span>
+  </label>
+
+  <button id="checkBtn" data-testid="check-btn" class="primary" type="button">Check Room Availability</button>
+
+  <div id="result" data-testid="result-box" class="status" role="status" aria-live="polite"></div>
+
+  <h2>Existing Fictional Bookings (Immutable)</h2>
+  <table>
+    <thead><tr><th>Time Window</th><th>Minutes</th><th>Activity</th></tr></thead>
+    <tbody id="bookingsBody"></tbody>
+  </table>
+</main>
+<script>
+  const FIXED_NOW = 540;
+  const FICTIONAL_BOOKINGS = Object.freeze([
+    Object.freeze({ start: 600, end: 660, label: 'SE Team Standup' }),
+    Object.freeze({ start: 840, end: 930, label: 'Algorithms Study Group' })
+  ]);
+
+  function parseMinutes(hhmm) {
+    if (!hhmm || !/^\d{2}:\d{2}$/.test(hhmm)) return NaN;
+    const [h, m] = hhmm.split(':').map(Number);
+    return h * 60 + m;
+  }
+
+  function fmt(min) {
+    return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0');
+  }
+
+  function evaluateBooking(start, end, now, blocked, bookings) {
+    if (!Number.isInteger(start) || !Number.isInteger(end)) {
+      return { available: false, text: 'Unavailable: Enter valid start and end times (HH:MM).' };
+    }
+    if (start < 0 || end > 1440 || start >= end) {
+      return { available: false, text: 'Unavailable: End time must be strictly after start time.' };
+    }
+    if (start <= now) {
+      return { available: false, text: `Unavailable: Start time (${fmt(start)}) must be strictly after current time (${fmt(now)}).` };
+    }
+    const duration = end - start;
+    if (duration > 120) {
+      return { available: false, text: `Unavailable: Duration (${duration} min) exceeds the 120-minute maximum limit.` };
+    }
+    if (blocked) {
+      return { available: false, text: 'Unavailable: Room B-304 is blocked.' };
+    }
+    for (const b of bookings) {
+      if (start < b.end && end > b.start) {
+        return { available: false, text: `Unavailable: Overlaps existing booking ${fmt(b.start)}–${fmt(b.end)} (${b.label}).` };
+      }
+    }
+    return { available: true, text: `Available: Room B-304 is free from ${fmt(start)} to ${fmt(end)} (${duration} min).` };
+  }
+
+  function render() {
+    const tbody = document.getElementById('bookingsBody');
+    tbody.textContent = '';
+    for (const b of FICTIONAL_BOOKINGS) {
+      const tr = document.createElement('tr');
+      const td1 = document.createElement('td'); td1.textContent = `${fmt(b.start)} – ${fmt(b.end)}`;
+      const td2 = document.createElement('td'); td2.textContent = `${b.start}–${b.end}`;
+      const td3 = document.createElement('td'); td3.textContent = b.label;
+      tr.append(td1, td2, td3);
+      tbody.appendChild(tr);
+    }
+  }
+
+  function runCheck() {
+    const s = parseMinutes(document.getElementById('start').value);
+    const e = parseMinutes(document.getElementById('end').value);
+    const blocked = document.getElementById('blocked').checked;
+    const verdict = evaluateBooking(s, e, FIXED_NOW, blocked, FICTIONAL_BOOKINGS);
+    const box = document.getElementById('result');
+    box.className = 'status ' + (verdict.available ? 'ok' : 'no');
+    box.textContent = verdict.text;
+  }
+
+  render();
+  document.getElementById('checkBtn').addEventListener('click', runCheck);
+  runCheck();
+</script>
+</body>
+</html>

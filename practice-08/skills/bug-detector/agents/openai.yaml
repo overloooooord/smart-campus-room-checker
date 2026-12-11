@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bug Detector"
+  short_description: "Diagnose bugs in Smart Campus room booking code against AC1-AC6 and failing tests."
+  default_prompt: "Use the bug-detector skill to diagnose the failed room-booking test."
