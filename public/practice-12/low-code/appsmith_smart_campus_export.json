@@ -1,0 +1,30 @@
+{
+  "appName": "SmartCampusLowCode_AppsmithModel",
+  "mode": "Self-Hosted Declarative Low-Code Canvas Simulation (Appsmith JSON Widget/Expression Schema)",
+  "page": {
+    "pageName": "RoomAvailabilityPage",
+    "fixedClockMinutes": 540,
+    "dataSources": {
+      "bookingsFixture": [
+        { "start": 600, "end": 660, "label": "SE Standup (10:00-11:00)" },
+        { "start": 840, "end": 930, "label": "Architecture Review (14:00-15:30)" }
+      ]
+    },
+    "widgets": [
+      { "widgetId": "StartTimePicker", "type": "INPUT_WIDGET_V2", "dataType": "time", "defaultValue": "11:00" },
+      { "widgetId": "DurationInput", "type": "INPUT_WIDGET_V2", "dataType": "number", "defaultValue": 60 },
+      { "widgetId": "BlockedSwitch", "type": "SWITCH_WIDGET", "defaultValue": false },
+      { "widgetId": "CheckButton", "type": "BUTTON_WIDGET", "onClick": "{{JSObject1.evaluate()}}" },
+      {
+        "widgetId": "ResultBanner",
+        "type": "TEXT_WIDGET",
+        "textExpression": "{{JSObject1.evaluate().message}}",
+        "backgroundExpression": "{{JSObject1.evaluate().available ? '#064e3b' : '#7f1d1d'}}"
+      },
+      { "widgetId": "BookingsTable", "type": "TABLE_WIDGET_V2", "tableData": "{{appsmith.store.bookingsFixture}}" }
+    ],
+    "jsObjectExpressions": {
+      "JSObject1.evaluate": "(() => { const [h,m]=StartTimePicker.text.split(':').map(Number); const s=h*60+m; const d=Number(DurationInput.text); if(isNaN(s)) return {available:false,reasonCode:'INVALID_INPUT',message:'Validation error: Invalid start time format.'}; if(!Number.isInteger(d)||DurationInput.text.trim()==='') return {available:false,reasonCode:'INVALID_DURATION',message:'Validation error: Duration must be an integer.'}; if(s<=540) return {available:false,reasonCode:'PAST_TIME',message:'Validation error: Start time must be strictly in the future (> 09:00).'}; if(d<=0) return {available:false,reasonCode:'NON_POSITIVE_DURATION',message:'Validation error: Duration must be greater than 0 minutes.'}; if(d>120) return {available:false,reasonCode:'MAX_DURATION',message:'Validation error: Duration must be at most 120 minutes.'}; if(s+d>1440) return {available:false,reasonCode:'DAY_BOUND',message:'Validation error: Booking end exceeds 24:00.'}; if(BlockedSwitch.isSwitchedOn) return {available:false,reasonCode:'ROOM_BLOCKED',message:'Unavailable: Room B-304 is blocked.'}; const hit=bookingsFixture.find(b=>s<b.end && (s+d)>b.start); if(hit) return {available:false,reasonCode:'OVERLAP',message:`Unavailable: Overlaps ${hit.label}.`}; return {available:true,reasonCode:'AVAILABLE',message:`Available: Free from ${StartTimePicker.text} (+${d} min).`}; })()"
+    }
+  }
+}

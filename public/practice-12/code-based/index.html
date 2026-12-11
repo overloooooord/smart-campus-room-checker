@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Practice #12 — Code-Based Smart Campus Checker</title>
+  <style>
+    :root { --bg:#090b10; --card:#121722; --line:#243044; --ink:#f3f4f6; --muted:#9ca3af; --accent:#2563eb; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:18px 14px 36px; background:var(--bg); color:var(--ink); font-family:system-ui,sans-serif; }
+    .wrap { max-width:740px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
+    .pill { display:inline-block; font-family:ui-monospace,monospace; font-size:11px; padding:3px 9px; border-radius:999px; background:rgba(37,99,235,.18); color:#93c5fd; border:1px solid rgba(37,99,235,.4); }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:14px 0; }
+    @media (max-width:560px) { .grid { grid-template-columns:1fr; } }
+    label { display:block; font-size:.88rem; font-weight:600; margin-bottom:5px; }
+    input[type="time"], input[type="number"] { width:100%; padding:10px; border-radius:8px; border:1px solid var(--line); background:#090b10; color:var(--ink); font-size:1rem; }
+    button { width:100%; padding:11px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-weight:700; cursor:pointer; margin-top:12px; }
+    .status { margin-top:14px; padding:13px; border-radius:8px; font-weight:600; }
+    .ok { background:#064e3b; color:#a7f3d0; border:1px solid #10b981; }
+    .no { background:#7f1d1d; color:#fecaca; border:1px solid #ef4444; }
+    table { width:100%; border-collapse:collapse; margin-top:14px; font-size:.9rem; }
+    th, td { border:1px solid var(--line); padding:7px 9px; text-align:left; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <span class="pill">Practice #12 · Track A: Code-Based Implementation</span>
+  <h1>Smart Campus Room Availability (Code-Based)</h1>
+  <p style="color:var(--muted)">Room B-304 · Fixed clock: <strong>09:00 (540 min)</strong> · Separated validation, deterministic engine, and XSS-safe DOM rendering.</p>
+
+  <div class="grid">
+    <div><label for="start">Start Time (HH:MM)</label><input id="start" data-testid="start-time" type="time" value="11:00" /></div>
+    <div><label for="duration">Duration (minutes, 1–120)</label><input id="duration" data-testid="duration" type="number" value="60" min="0" max="300" /></div>
+  </div>
+  <label><input id="blocked" data-testid="blocked" type="checkbox" /> Room blocked</label>
+  <button id="checkBtn" data-testid="check-btn" type="button">Check Availability</button>
+
+  <div id="result" data-testid="result" class="status" role="status" aria-live="polite"></div>
+
+  <h3>Existing Fictional Bookings</h3>
+  <table><thead><tr><th>Window</th><th>Minutes</th><th>Event</th></tr></thead><tbody id="bookingsBody" data-testid="bookings-body"></tbody></table>
+</main>
+<script>
+  const FIXED_NOW = 540;
+  const BOOKINGS = Object.freeze([
+    Object.freeze({ start: 600, end: 660, label: 'SE Standup (10:00-11:00)' }),
+    Object.freeze({ start: 840, end: 930, label: 'Architecture Review (14:00-15:30)' })
+  ]);
+
+  const fmt = m => `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+
+  function parseInput(startStr, durStr) {
+    if (!/^\d{2}:\d{2}$/.test(startStr)) return { valid: false, reasonCode: 'INVALID_INPUT', message: 'Validation error: Invalid start time format.' };
+    const [h, m] = startStr.split(':').map(Number);
+    const start = h * 60 + m;
+    const duration = Number(durStr);
+    if (!Number.isInteger(duration) || durStr.trim() === '') return { valid: false, reasonCode: 'INVALID_DURATION', message: 'Validation error: Duration must be an integer.' };
+    return { valid: true, start, duration, end: start + duration };
+  }
+
+  function evaluateAvailability({ start, duration, end, now, blocked, bookings }) {
+    if (start <= now) return { available: false, reasonCode: 'PAST_TIME', message: 'Validation error: Start time must be strictly in the future (> 09:00).' };
+    if (duration <= 0) return { available: false, reasonCode: 'NON_POSITIVE_DURATION', message: 'Validation error: Duration must be greater than 0 minutes.' };
+    if (duration > 120) return { available: false, reasonCode: 'MAX_DURATION', message: 'Validation error: Duration must be at most 120 minutes.' };
+    if (end > 1440) return { available: false, reasonCode: 'DAY_BOUND', message: 'Validation error: Booking end exceeds 24:00.' };
+    if (blocked) return { available: false, reasonCode: 'ROOM_BLOCKED', message: 'Unavailable: Room B-304 is blocked.' };
+    for (const b of bookings) {
+      if (start < b.end && end > b.start) return { available: false, reasonCode: 'OVERLAP', message: `Unavailable: Overlaps ${b.label}.` };
+    }
+    return { available: true, reasonCode: 'AVAILABLE', message: `Available: Free from ${fmt(start)} to ${fmt(end)} (${duration} min).` };
+  }
+
+  function renderBookings() {
+    const tbody = document.getElementById('bookingsBody');
+    tbody.textContent = '';
+    BOOKINGS.forEach(b => {
+      const tr = document.createElement('tr');
+      [ `${fmt(b.start)}-${fmt(b.end)}`, `${b.start}-${b.end}`, b.label ].forEach(txt => {
+        const td = document.createElement('td');
+        td.textContent = txt;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  function runCheck() {
+    const parsed = parseInput(document.getElementById('start').value, document.getElementById('duration').value);
+    const res = parsed.valid
+      ? evaluateAvailability({ ...parsed, now: FIXED_NOW, blocked: document.getElementById('blocked').checked, bookings: BOOKINGS })
+      : { available: false, reasonCode: parsed.reasonCode, message: parsed.message };
+    const box = document.getElementById('result');
+    box.className = 'status ' + (res.available ? 'ok' : 'no');
+    box.dataset.reason = res.reasonCode;
+    box.textContent = `[${res.reasonCode}] ${res.message}`;
+  }
+
+  renderBookings();
+  document.getElementById('checkBtn').addEventListener('click', runCheck);
+  runCheck();
+</script>
+</body>
+</html>

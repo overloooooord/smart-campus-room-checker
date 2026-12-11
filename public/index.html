@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smart Campus Room Availability Suite — Yeraly Abutalifuly</title>
+  <style>
+    :root { --bg:#090b10; --card:#111622; --line:#232b3d; --ink:#f3f4f6; --muted:#9ca3af; --red:#ff2a4a; --ok:#22c55e; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; line-height:1.55; padding:24px 16px 48px; }
+    main { max-width:860px; margin:0 auto; }
+    header { border-bottom:1px solid var(--line); padding-bottom:18px; margin-bottom:24px; }
+    .tag { font-family:ui-monospace,monospace; font-size:12px; text-transform:uppercase; letter-spacing:.12em; color:var(--red); }
+    h1 { font-size:clamp(1.6rem,4vw,2.4rem); margin:6px 0; }
+    p.sub { color:var(--muted); max-width:65ch; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; display:flex; flex-direction:column; gap:10px; }
+    .card h2 { font-size:1.05rem; }
+    .card p { font-size:.92rem; color:var(--muted); flex:1; }
+    .links { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+    a.btn { display:inline-block; padding:8px 13px; border-radius:8px; background:var(--red); color:#fff; text-decoration:none; font-size:.86rem; font-weight:600; }
+    a.btn.sec { background:#1f2937; border:1px solid #374151; }
+    footer { margin-top:32px; color:var(--muted); font-size:.85rem; text-align:center; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="tag">KBTU · Software Engineering · Yeraly Abutalifuly</div>
+    <h1>Smart Campus Room Availability Checker</h1>
+    <p class="sub">Unified live demo hub for Room B-304 (Study Pod) across Assignment #03, Practice #08, Practice #09, and Practice #12. Fixed simulated clock: 09:00 (540 min). Fictional bookings only; no backend or login.</p>
+  </header>
+  <section class="grid">
+    <article class="card">
+      <h2>Assignment #03 — Prototype v1 &amp; Final</h2>
+      <p>Single-page availability checker comparing initial v1 (starts-now defect) against repaired final version satisfying AC1–AC6.</p>
+      <div class="links">
+        <a class="btn" href="./assignment-03/index.html">Open Final</a>
+        <a class="btn sec" href="./assignment-03/v1.html">Open v1</a>
+      </div>
+    </article>
+    <article class="card">
+      <h2>Practice #08 — Debug &amp; Repair</h2>
+      <p>Repaired availability checker preserving existing booking fixtures and allowing touching endpoint bookings (BUG-A &amp; BUG-B fixed).</p>
+      <div class="links">
+        <a class="btn" href="./practice-08/index.html">Open Demo</a>
+      </div>
+    </article>
+    <article class="card">
+      <h2>Practice #09 — Modular + Adapter Refactor</h2>
+      <p>Refactored domain boundary + Adapter normalizing both standard {start, end} and legacy {startTime, endTime} fixtures.</p>
+      <div class="links">
+        <a class="btn" href="./practice-09/index.html">Open Demo</a>
+      </div>
+    </article>
+    <article class="card">
+      <h2>Practice #12 — Code-Based vs. Low-Code</h2>
+      <p>Side-by-side identical AC1–AC6 contract built in modular JavaScript and a self-hosted declarative Low-Code Widget/Expression Canvas.</p>
+      <div class="links">
+        <a class="btn" href="./practice-12/code-based/index.html">Code-Based</a>
+        <a class="btn sec" href="./practice-12/low-code/index.html">Low-Code Canvas</a>
+      </div>
+    </article>
+  </section>
+  <footer>Yeraly Abutalifuly · Klim Systems · Software Engineering Practice Hub</footer>
+</main>
+</body>
+</html>

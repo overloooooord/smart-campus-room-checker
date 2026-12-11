@@ -1,0 +1,142 @@
+{
+  "codeRun": {
+    "results": [
+      {
+        "id": "T1",
+        "label": "Valid free interval (11:00, 60 min)",
+        "track": "code-based",
+        "reason": "AVAILABLE",
+        "text": "[AVAILABLE] Available: Free from 11:00 to 12:00 (60 min).",
+        "pass": true
+      },
+      {
+        "id": "T2",
+        "label": "Overlap existing booking (10:30, 60 min)",
+        "track": "code-based",
+        "reason": "OVERLAP",
+        "text": "[OVERLAP] Unavailable: Overlaps SE Standup (10:00-11:00).",
+        "pass": true
+      },
+      {
+        "id": "T3",
+        "label": "Blocked room (11:00, 60 min, blocked)",
+        "track": "code-based",
+        "reason": "ROOM_BLOCKED",
+        "text": "[ROOM_BLOCKED] Unavailable: Room B-304 is blocked.",
+        "pass": true
+      },
+      {
+        "id": "T4",
+        "label": "Duration = 0 (11:00, 0 min)",
+        "track": "code-based",
+        "reason": "NON_POSITIVE_DURATION",
+        "text": "[NON_POSITIVE_DURATION] Validation error: Duration must be greater than 0 minutes.",
+        "pass": true
+      },
+      {
+        "id": "T5",
+        "label": "Duration = 121 min (11:00, 121 min)",
+        "track": "code-based",
+        "reason": "MAX_DURATION",
+        "text": "[MAX_DURATION] Validation error: Duration must be at most 120 minutes.",
+        "pass": true
+      },
+      {
+        "id": "T6",
+        "label": "Past/now start time (09:00, 30 min)",
+        "track": "code-based",
+        "reason": "PAST_TIME",
+        "text": "[PAST_TIME] Validation error: Start time must be strictly in the future (> 09:00).",
+        "pass": true
+      },
+      {
+        "id": "T7",
+        "label": "Adjacent non-overlapping (11:00, 60 min after 10:00-11:00)",
+        "track": "code-based",
+        "reason": "AVAILABLE",
+        "text": "[AVAILABLE] Available: Free from 11:00 to 12:00 (60 min).",
+        "pass": true
+      },
+      {
+        "id": "T8",
+        "label": "Booking data unchanged after all checks",
+        "track": "code-based",
+        "reason": "UNCHANGED",
+        "text": "2 fictional rows preserved identically",
+        "pass": true
+      }
+    ],
+    "dastSafe": true,
+    "dastText": "[INVALID_DURATION] Validation error: Duration must be an integer."
+  },
+  "lowRun": {
+    "results": [
+      {
+        "id": "T1",
+        "label": "Valid free interval (11:00, 60 min)",
+        "track": "low-code",
+        "reason": "AVAILABLE",
+        "text": "[AVAILABLE] Available: Free from 11:00 (+60 min).",
+        "pass": true
+      },
+      {
+        "id": "T2",
+        "label": "Overlap existing booking (10:30, 60 min)",
+        "track": "low-code",
+        "reason": "OVERLAP",
+        "text": "[OVERLAP] Unavailable: Overlaps SE Standup (10:00-11:00).",
+        "pass": true
+      },
+      {
+        "id": "T3",
+        "label": "Blocked room (11:00, 60 min, blocked)",
+        "track": "low-code",
+        "reason": "ROOM_BLOCKED",
+        "text": "[ROOM_BLOCKED] Unavailable: Room B-304 is blocked.",
+        "pass": true
+      },
+      {
+        "id": "T4",
+        "label": "Duration = 0 (11:00, 0 min)",
+        "track": "low-code",
+        "reason": "NON_POSITIVE_DURATION",
+        "text": "[NON_POSITIVE_DURATION] Validation error: Duration must be greater than 0 minutes.",
+        "pass": true
+      },
+      {
+        "id": "T5",
+        "label": "Duration = 121 min (11:00, 121 min)",
+        "track": "low-code",
+        "reason": "MAX_DURATION",
+        "text": "[MAX_DURATION] Validation error: Duration must be at most 120 minutes.",
+        "pass": true
+      },
+      {
+        "id": "T6",
+        "label": "Past/now start time (09:00, 30 min)",
+        "track": "low-code",
+        "reason": "PAST_TIME",
+        "text": "[PAST_TIME] Validation error: Start time must be strictly in the future (> 09:00).",
+        "pass": true
+      },
+      {
+        "id": "T7",
+        "label": "Adjacent non-overlapping (11:00, 60 min after 10:00-11:00)",
+        "track": "low-code",
+        "reason": "AVAILABLE",
+        "text": "[AVAILABLE] Available: Free from 11:00 (+60 min).",
+        "pass": true
+      },
+      {
+        "id": "T8",
+        "label": "Booking data unchanged after all checks",
+        "track": "low-code",
+        "reason": "UNCHANGED",
+        "text": "2 fictional rows preserved identically",
+        "pass": true
+      }
+    ],
+    "dastSafe": true,
+    "dastText": "[INVALID_DURATION] Validation error: Duration must be an integer."
+  }
+}

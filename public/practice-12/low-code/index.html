@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Practice #12 — Low-Code Declarative Canvas (Appsmith Model)</title>
+  <style>
+    :root { --bg:#120d16; --card:#1b1422; --line:#342742; --ink:#f3f4f6; --muted:#c4b5fd; --accent:#f97316; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:18px 14px 36px; background:var(--bg); color:var(--ink); font-family:system-ui,sans-serif; }
+    .wrap { max-width:740px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
+    .pill { display:inline-block; font-family:ui-monospace,monospace; font-size:11px; padding:3px 9px; border-radius:999px; background:rgba(249,115,22,.18); color:#fdba74; border:1px solid rgba(249,115,22,.45); }
+    .notice { margin:10px 0 14px; padding:9px 12px; border-radius:8px; background:rgba(249,115,22,.1); border:1px dashed rgba(249,115,22,.45); font-size:.86rem; color:#fed7aa; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0; }
+    @media (max-width:560px) { .grid { grid-template-columns:1fr; } }
+    label { display:block; font-size:.86rem; font-weight:600; margin-bottom:5px; }
+    input[type="time"], input[type="number"] { width:100%; padding:10px; border-radius:8px; border:1px solid var(--line); background:#120d16; color:var(--ink); font-size:1rem; }
+    .btn-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+    button { flex:1; padding:11px; border:0; border-radius:8px; background:var(--accent); color:#111827; font-weight:700; cursor:pointer; }
+    button.sec { background:#2e2438; color:#e9d5ff; border:1px solid var(--line); }
+    .status { margin-top:14px; padding:13px; border-radius:8px; font-weight:600; }
+    .ok { background:#064e3b; color:#a7f3d0; border:1px solid #10b981; }
+    .no { background:#7f1d1d; color:#fecaca; border:1px solid #ef4444; }
+    table { width:100%; border-collapse:collapse; margin-top:14px; font-size:.9rem; }
+    th, td { border:1px solid var(--line); padding:7px 9px; text-align:left; }
+    pre { background:#0b080e; padding:12px; border-radius:8px; overflow:auto; font-size:12px; border:1px solid var(--line); display:none; }
+    pre.open { display:block; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <span class="pill">Practice #12 · Track B: Low-Code Declarative Canvas</span>
+  <h1>Smart Campus Room Availability (Low-Code Model)</h1>
+  <div class="notice">
+    <strong>Disclosure (Practice #12 Transparency):</strong> Self-Hosted Declarative Low-Code Canvas Simulation modeled on the Appsmith Widget Tree &amp; <code>{{JSObject1.evaluate()}}</code> binding schema (avoids paid/expiring cloud trial lock-in while remaining deterministically testable).
+  </div>
+
+  <div class="grid">
+    <div><label for="StartTimePicker">Widget: StartTimePicker</label><input id="StartTimePicker" data-testid="start-time" type="time" value="11:00" /></div>
+    <div><label for="DurationInput">Widget: DurationInput (min)</label><input id="DurationInput" data-testid="duration" type="number" value="60" min="0" max="300" /></div>
+  </div>
+  <label><input id="BlockedSwitch" data-testid="blocked" type="checkbox" /> Widget: BlockedSwitch (Room blocked)</label>
+
+  <div class="btn-row">
+    <button id="CheckButton" data-testid="check-btn" type="button">Trigger CheckButton ({{JSObject1.evaluate()}})</button>
+    <button id="toggleSchemaBtn" class="sec" type="button">Inspect Widget JSON &amp; Expressions</button>
+  </div>
+
+  <div id="ResultBanner" data-testid="result" class="status" role="status" aria-live="polite"></div>
+
+  <h3>Widget: BookingsTable (Read-Only Fixture Datasource)</h3>
+  <table><thead><tr><th>Window</th><th>Minutes</th><th>Event</th></tr></thead><tbody id="BookingsTable" data-testid="bookings-body"></tbody></table>
+
+  <pre id="schemaView"></pre>
+</main>
+<script>
+  const APP_SCHEMA = {
+    fixedClockMinutes: 540,
+    bookingsFixture: Object.freeze([
+      Object.freeze({ start: 600, end: 660, label: 'SE Standup (10:00-11:00)' }),
+      Object.freeze({ start: 840, end: 930, label: 'Architecture Review (14:00-15:30)' })
+    ]),
+    JSObject1: {
+      evaluate(state, bookings) {
+        if (!/^\d{2}:\d{2}$/.test(state.StartTimePicker)) {
+          return { available: false, reasonCode: 'INVALID_INPUT', message: 'Validation error: Invalid start time format.' };
+        }
+        const [h, m] = state.StartTimePicker.split(':').map(Number);
+        const start = h * 60 + m;
+        const duration = Number(state.DurationInputRaw);
+        if (!Number.isInteger(duration) || String(state.DurationInputRaw).trim() === '') {
+          return { available: false, reasonCode: 'INVALID_DURATION', message: 'Validation error: Duration must be an integer.' };
+        }
+        if (start <= 540) return { available: false, reasonCode: 'PAST_TIME', message: 'Validation error: Start time must be strictly in the future (> 09:00).' };
+        if (duration <= 0) return { available: false, reasonCode: 'NON_POSITIVE_DURATION', message: 'Validation error: Duration must be greater than 0 minutes.' };
+        if (duration > 120) return { available: false, reasonCode: 'MAX_DURATION', message: 'Validation error: Duration must be at most 120 minutes.' };
+        if (start + duration > 1440) return { available: false, reasonCode: 'DAY_BOUND', message: 'Validation error: Booking end exceeds 24:00.' };
+        if (state.BlockedSwitch) return { available: false, reasonCode: 'ROOM_BLOCKED', message: 'Unavailable: Room B-304 is blocked.' };
+        const hit = bookings.find(b => start < b.end && (start + duration) > b.start);
+        if (hit) return { available: false, reasonCode: 'OVERLAP', message: `Unavailable: Overlaps ${hit.label}.` };
+        return { available: true, reasonCode: 'AVAILABLE', message: `Available: Free from ${state.StartTimePicker} (+${duration} min).` };
+      }
+    }
+  };
+
+  const fmt = m => `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+
+  function renderTable() {
+    const tb = document.getElementById('BookingsTable');
+    tb.textContent = '';
+    APP_SCHEMA.bookingsFixture.forEach(b => {
+      const tr = document.createElement('tr');
+      [`${fmt(b.start)}-${fmt(b.end)}`, `${b.start}-${b.end}`, b.label].forEach(t => {
+        const td = document.createElement('td'); td.textContent = t; tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+  }
+
+  function runBinding() {
+    const state = {
+      StartTimePicker: document.getElementById('StartTimePicker').value,
+      DurationInputRaw: document.getElementById('DurationInput').value,
+      BlockedSwitch: document.getElementById('BlockedSwitch').checked
+    };
+    const out = APP_SCHEMA.JSObject1.evaluate(state, APP_SCHEMA.bookingsFixture);
+    const banner = document.getElementById('ResultBanner');
+    banner.className = 'status ' + (out.available ? 'ok' : 'no');
+    banner.dataset.reason = out.reasonCode;
+    banner.textContent = `[${out.reasonCode}] ${out.message}`;
+  }
+
+  renderTable();
+  document.getElementById('CheckButton').addEventListener('click', runBinding);
+  document.getElementById('toggleSchemaBtn').addEventListener('click', () => {
+    const pre = document.getElementById('schemaView');
+    pre.classList.toggle('open');
+    if (pre.classList.contains('open') && !pre.textContent) {
+      fetch('./appsmith_smart_campus_export.json').then(r => r.text()).then(t => { pre.textContent = t; }).catch(() => {
+        pre.textContent = JSON.stringify(APP_SCHEMA, null, 2);
+      });
+    }
+  });
+  runBinding();
+</script>
+</body>
+</html>
