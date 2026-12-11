@@ -1,0 +1,14 @@
+{
+  "name": "smart-campus-room-checker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:repaired": "vitest run tests/practice08.repaired.test.js tests/practice09.refactor.test.js",
+    "test:buggy": "vitest run tests/practice08.buggy.test.js"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
+  }
+}

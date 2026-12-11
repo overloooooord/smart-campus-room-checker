@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smart Campus Checker (v1 Prototype) — Assignment #03</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background:#f8fafc; color:#0f172a; margin:0; padding:20px; }
+    .wrap { max-width:680px; margin:0 auto; background:#fff; border:1px solid #cbd5e1; border-radius:10px; padding:20px; }
+    .badge { display:inline-block; background:#fef3c7; color:#92400e; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:700; }
+    .row { display:flex; gap:12px; margin:14px 0; }
+    label { display:block; font-size:13px; font-weight:600; margin-bottom:4px; }
+    input[type="time"], input[type="number"] { padding:8px; border:1px solid #94a3b8; border-radius:6px; width:240px; }
+    button { background:#1d4ed8; color:#fff; border:0; padding:10px 16px; border-radius:6px; font-weight:600; cursor:pointer; }
+    .res { margin-top:14px; padding:12px; border-radius:6px; font-weight:600; }
+    .ok { background:#dcfce7; color:#166534; }
+    .no { background:#fee2e2; color:#991b1b; }
+    table { width:100%; border-collapse:collapse; margin-top:12px; font-size:14px; }
+    th, td { border:1px solid #e2e8f0; padding:6px 10px; text-align:left; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">Prototype v1 (Pre-Cleanup Baseline)</span>
+  <h1>Smart Campus Room Availability</h1>
+  <p>Room: <strong>B-304 Study Pod</strong> | Current Fixed Time: <strong>09:00 (540 min)</strong></p>
+
+  <div class="row">
+    <div>
+      <label for="start">Start Time (HH:MM)</label>
+      <input id="start" type="time" value="09:00" />
+    </div>
+    <div>
+      <label for="end">End Time (HH:MM)</label>
+      <input id="end" type="time" value="09:30" />
+    </div>
+  </div>
+  <label><input id="blocked" type="checkbox" /> Room blocked for maintenance</label><br><br>
+  <button id="checkBtn" type="button">Check Availability</button>
+
+  <div id="result" class="res" aria-live="polite">Enter a slot and click Check Availability.</div>
+
+  <h3>Existing Fictional Bookings</h3>
+  <table>
+    <thead><tr><th>Slot</th><th>Minutes</th><th>Label</th></tr></thead>
+    <tbody id="bookingsBody"></tbody>
+  </table>
+</div>
+<script>
+  const NOW = 540;
+  const EXISTING = [{ start: 600, end: 660, label: '10:00 - 11:00 (SE Prep)' }];
+
+  function toMin(val) {
+    const [h, m] = val.split(':').map(Number);
+    return h * 60 + m;
+  }
+
+  function renderTable() {
+    document.getElementById('bookingsBody').innerHTML = EXISTING.map(b =>
+      `<tr><td>${String(Math.floor(b.start/60)).padStart(2,'0')}:${String(b.start%60).padStart(2,'0')} - ${String(Math.floor(b.end/60)).padStart(2,'0')}:${String(b.end%60).padStart(2,'0')}</td><td>${b.start}-${b.end}</td><td>${b.label}</td></tr>`
+    ).join('');
+  }
+
+  // v1 Defect: allows start === now (`start < NOW` instead of `start <= NOW`) and gives generic failure text.
+  function checkV1() {
+    const s = toMin(document.getElementById('start').value);
+    const e = toMin(document.getElementById('end').value);
+    const blocked = document.getElementById('blocked').checked;
+    const out = document.getElementById('result');
+
+    if (s >= e || s < NOW || (e - s) > 120 || blocked || EXISTING.some(b => s < b.end && e > b.start)) {
+      out.className = 'res no';
+      out.textContent = 'Unavailable';
+      return;
+    }
+    out.className = 'res ok';
+    out.textContent = 'Available';
+  }
+
+  renderTable();
+  document.getElementById('checkBtn').addEventListener('click', checkV1);
+  checkV1();
+</script>
+</body>
+</html>
